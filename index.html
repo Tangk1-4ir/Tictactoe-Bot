@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe — vs Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0d17;
+    --bg-panel: #17131f;
+    --line: #2a2438;
+    --x-color: #00e5c0;
+    --x-glow: rgba(0, 229, 192, 0.45);
+    --o-color: #ff3d81;
+    --o-glow: rgba(255, 61, 129, 0.45);
+    --amber: #ffb443;
+    --text: #f0ecf7;
+    --text-dim: #948da8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(0,229,192,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(255,61,129,0.08), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 6px 0 0;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  h1 span.x { color: var(--x-color); }
+  h1 span.o { color: var(--o-color); }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  .controls-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .diff-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    padding: 9px 6px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .diff-btn:hover { border-color: var(--text-dim); color: var(--text); }
+
+  .diff-btn.active {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: rgba(255,180,67,0.08);
+  }
+
+  .status {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--text-dim);
+    min-height: 20px;
+    margin-bottom: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  .status.win-x { color: var(--x-color); }
+  .status.win-o { color: var(--o-color); }
+  .status.draw { color: var(--amber); }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    aspect-ratio: 1;
+  }
+
+  .cell {
+    background: #1c1728;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 44px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    position: relative;
+  }
+
+  .cell:hover:not(.filled):not(.disabled) {
+    background: #241d33;
+    border-color: var(--text-dim);
+  }
+
+  .cell.filled { cursor: default; }
+  .cell.disabled { cursor: default; }
+
+  .cell .mark {
+    animation: pop 0.18s ease;
+  }
+
+  .cell .mark.x { color: var(--x-color); text-shadow: 0 0 18px var(--x-glow); }
+  .cell .mark.o { color: var(--o-color); text-shadow: 0 0 18px var(--o-glow); }
+
+  .cell.win {
+    border-color: currentColor;
+    animation: pulse 1.1s ease infinite;
+  }
+
+  @keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(255,255,255,0); }
+    50% { box-shadow: 0 0 22px currentColor; }
+  }
+
+  .footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 18px;
+  }
+
+  .score {
+    display: flex;
+    gap: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .score b { color: var(--text); font-size: 14px; }
+  .score .x-score b { color: var(--x-color); }
+  .score .o-score b { color: var(--o-color); }
+
+  .reset-btn {
+    background: var(--amber);
+    color: #1a1408;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+
+  .reset-btn:hover {
+    box-shadow: 0 6px 18px -6px rgba(255,180,67,0.6);
+    transform: translateY(-1px);
+  }
+
+  .reset-btn:active { transform: translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell .mark, .cell.win { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="eyebrow">By One</div>
+    <h1><span class="x">X</span> vs <span class="o">O</span> Bot</h1>
+  </header>
+
+  <div class="panel">
+    <div class="controls-row">
+      <button class="diff-btn" data-diff="easy">Easy</button>
+      <button class="diff-btn active" data-diff="medium">Medium</button>
+      <button class="diff-btn" data-diff="hard">Hard</button>
+    </div>
+
+    <div class="status" id="status">Your turn — you go first</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="footer-row">
+      <div class="score">
+        <span class="x-score">You <b id="scoreX">0</b></span>
+        <span>Draw <b id="scoreD">0</b></span>
+        <span class="o-score">Bot <b id="scoreO">0</b></span>
+      </div>
+      <button class="reset-btn" id="resetBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const resetBtn = document.getElementById('resetBtn');
+  const diffBtns = document.querySelectorAll('.diff-btn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDEl = document.getElementById('scoreD');
+
+  const HUMAN = 'X';
+  const BOT = 'O';
+  let board, gameOver, difficulty = 'medium';
+  let scores = { X: 0, O: 0, D: 0 };
+
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function initBoard() {
+    board = Array(9).fill(null);
+    gameOver = false;
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.addEventListener('click', () => handleHumanMove(i));
+      boardEl.appendChild(cell);
+    }
+    statusEl.className = 'status';
+    statusEl.textContent = 'Your turn — you go first';
+  }
+
+  function checkWinner(b) {
+    for (const line of WIN_LINES) {
+      const [a, bIdx, c] = line;
+      if (b[a] && b[a] === b[bIdx] && b[a] === b[c]) {
+        return { winner: b[a], line };
+      }
+    }
+    if (b.every(v => v)) return { winner: 'draw', line: null };
+    return null;
+  }
+
+  function renderCell(i) {
+    const cell = boardEl.children[i];
+    if (board[i]) {
+      cell.classList.add('filled');
+      cell.innerHTML = `<span class="mark ${board[i].toLowerCase()}">${board[i]}</span>`;
+    }
+  }
+
+  function handleHumanMove(i) {
+    if (gameOver || board[i]) return;
+    board[i] = HUMAN;
+    renderCell(i);
+    const result = checkWinner(board);
+    if (result) { endGame(result); return; }
+    statusEl.textContent = 'Bot is thinking...';
+    setTimeout(botMove, 380);
+  }
+
+  function botMove() {
+    if (gameOver) return;
+    const i = chooseBotMove();
+    board[i] = BOT;
+    renderCell(i);
+    const result = checkWinner(board);
+    if (result) { endGame(result); return; }
+    statusEl.textContent = 'Your turn';
+  }
+
+  function chooseBotMove() {
+    const empty = board.map((v, idx) => v === null ? idx : null).filter(v => v !== null);
+    if (difficulty === 'easy') {
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+    if (difficulty === 'medium') {
+      // 50% optimal, 50% random
+      if (Math.random() < 0.5) {
+        return empty[Math.floor(Math.random() * empty.length)];
+      }
+      return bestMove();
+    }
+    // hard: always optimal
+    return bestMove();
+  }
+
+  function bestMove() {
+    let bestScore = -Infinity;
+    let move = null;
+    for (let i = 0; i < 9; i++) {
+      if (!board[i]) {
+        board[i] = BOT;
+        const score = minimax(board, 0, false);
+        board[i] = null;
+        if (score > bestScore) {
+          bestScore = score;
+          move = i;
+        }
+      }
+    }
+    return move;
+  }
+
+  function minimax(b, depth, isMaximizing) {
+    const result = checkWinner(b);
+    if (result) {
+      if (result.winner === BOT) return 10 - depth;
+      if (result.winner === HUMAN) return depth - 10;
+      return 0;
+    }
+    if (isMaximizing) {
+      let best = -Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (!b[i]) {
+          b[i] = BOT;
+          best = Math.max(best, minimax(b, depth + 1, false));
+          b[i] = null;
+        }
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (!b[i]) {
+          b[i] = HUMAN;
+          best = Math.min(best, minimax(b, depth + 1, true));
+          b[i] = null;
+        }
+      }
+      return best;
+    }
+  }
+
+  function endGame(result) {
+    gameOver = true;
+    if (result.winner === 'draw') {
+      statusEl.textContent = 'Draw!';
+      statusEl.classList.add('draw');
+      scores.D++;
+      scoreDEl.textContent = scores.D;
+    } else {
+      result.line.forEach(idx => {
+        boardEl.children[idx].classList.add('win');
+        boardEl.children[idx].style.color = result.winner === HUMAN ? 'var(--x-color)' : 'var(--o-color)';
+      });
+      if (result.winner === HUMAN) {
+        statusEl.textContent = 'You win! 🎉';
+        statusEl.classList.add('win-x');
+        scores.X++;
+        scoreXEl.textContent = scores.X;
+      } else {
+        statusEl.textContent = 'Bot wins.';
+        statusEl.classList.add('win-o');
+        scores.O++;
+        scoreOEl.textContent = scores.O;
+      }
+    }
+    [...boardEl.children].forEach(c => c.classList.add('disabled'));
+  }
+
+  resetBtn.addEventListener('click', initBoard);
+
+  diffBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      diffBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      difficulty = btn.dataset.diff;
+      initBoard();
+    });
+  });
+
+  initBoard();
+</script>
+
+</body>
+</html>
